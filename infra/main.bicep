@@ -82,6 +82,17 @@ module accessConnector 'modules/accessconnector.bicep' = {
   }
 }
 
+module dataFactory 'modules/datafactory.bicep' = {
+  name: 'datafactory'
+  scope: rg
+  params: {
+    name: 'adf-${workload}-${env}-${regionCode}-${suffix}'
+    location: location
+    tags: tags
+    logAnalyticsId: logAnalytics.outputs.id
+  }
+}
+
 // Databricks (via the access connector) can read and write the Data Lake
 module connectorStorageAccess 'modules/storage-role.bicep' = {
   name: 'connector-storage-access'
@@ -118,8 +129,21 @@ module myKeyVaultAccess 'modules/keyvault-role.bicep' = {
   }
 }
 
+// Data Factory can read landing files and write to bronze
+module adfStorageAccess 'modules/storage-role.bicep' = {
+  name: 'adf-storage-access'
+  scope: rg
+  params: {
+    storageName: storage.outputs.name
+    principalId: dataFactory.outputs.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.storageBlobDataContributor
+  }
+}
+
 output resourceGroupName string = rg.name
 output storageAccountName string = storage.outputs.name
 output keyVaultName string = keyVault.outputs.name
 output logAnalyticsName string = logAnalytics.outputs.name
 output accessConnectorName string = accessConnector.outputs.name
+output dataFactoryName string = dataFactory.outputs.name
