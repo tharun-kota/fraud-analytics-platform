@@ -29,8 +29,8 @@ From `notebooks/eda/01_paysim_eda.ipynb` (6.36M transactions):
 - [x] Bronze transform with lineage columns (local, tested)
 - [x] Silver transform with fraud rule (local, tested)
 - [x] Gold star schema and aggregates (local, tested)
-- [ ] CI pipeline
-- [ ] Azure infrastructure (Bicep)
+- [x] CI pipeline
+- [x] Azure infrastructure (Bicep)
 - [ ] Data Factory ingestion
 - [ ] Databricks medallion pipeline
 - [ ] Event Hubs streaming
