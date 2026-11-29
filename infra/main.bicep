@@ -1,4 +1,4 @@
-// Phase 1 foundation: resource group plus core services.
+// Phase 1 foundation: resource group, core services and access permissions.
 targetScope = 'subscription'
 
 @description('Azure region for all resources')
@@ -9,6 +9,9 @@ param regionCode string = 'neu'
 
 @description('Owner tag value')
 param owner string
+
+@description('Object ID of the person deploying; gets data and Key Vault access')
+param myPrincipalId string
 
 // Short, stable suffix so globally unique names (storage, Key Vault) don't clash
 var suffix = take(uniqueString(subscription().id, workload, env), 4)
@@ -25,6 +28,12 @@ var containers = [
   'gold'
   'uc-root'
 ]
+
+// Built-in Azure role IDs (the same in every subscription)
+var roles = {
+  storageBlobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+  keyVaultAdministrator: '00482a5a-887f-4fb3-b363-3b7fe8e74483'
+}
 
 resource rg 'Microsoft.Resources/resourceGroups@2022-09-01' = {
   name: 'rg-${workload}-${env}-${regionCode}'
@@ -63,7 +72,54 @@ module logAnalytics 'modules/loganalytics.bicep' = {
   }
 }
 
+module accessConnector 'modules/accessconnector.bicep' = {
+  name: 'accessconnector'
+  scope: rg
+  params: {
+    name: 'dbac-${workload}-${env}-${regionCode}'
+    location: location
+    tags: tags
+  }
+}
+
+// Databricks (via the access connector) can read and write the Data Lake
+module connectorStorageAccess 'modules/storage-role.bicep' = {
+  name: 'connector-storage-access'
+  scope: rg
+  params: {
+    storageName: storage.outputs.name
+    principalId: accessConnector.outputs.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.storageBlobDataContributor
+  }
+}
+
+// You can upload files to the Data Lake from your laptop
+module myStorageAccess 'modules/storage-role.bicep' = {
+  name: 'my-storage-access'
+  scope: rg
+  params: {
+    storageName: storage.outputs.name
+    principalId: myPrincipalId
+    principalType: 'User'
+    roleDefinitionId: roles.storageBlobDataContributor
+  }
+}
+
+// You can manage secrets in Key Vault
+module myKeyVaultAccess 'modules/keyvault-role.bicep' = {
+  name: 'my-keyvault-access'
+  scope: rg
+  params: {
+    keyVaultName: keyVault.outputs.name
+    principalId: myPrincipalId
+    principalType: 'User'
+    roleDefinitionId: roles.keyVaultAdministrator
+  }
+}
+
 output resourceGroupName string = rg.name
 output storageAccountName string = storage.outputs.name
 output keyVaultName string = keyVault.outputs.name
 output logAnalyticsName string = logAnalytics.outputs.name
+output accessConnectorName string = accessConnector.outputs.name
