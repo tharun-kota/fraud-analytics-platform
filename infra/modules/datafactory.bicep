@@ -3,6 +3,8 @@ param name string
 param location string
 param tags object
 param logAnalyticsId string
+@description('Git settings for ADF Studio (Azure DevOps repo)')
+param repoConfiguration object
 
 resource factory 'Microsoft.DataFactory/factories@2018-06-01' = {
   name: name
@@ -11,7 +13,9 @@ resource factory 'Microsoft.DataFactory/factories@2018-06-01' = {
   identity: {
     type: 'SystemAssigned'
   }
-  properties: {}
+  properties: {
+    repoConfiguration: repoConfiguration
+  }
 }
 
 resource diagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {

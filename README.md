@@ -31,7 +31,7 @@ From `notebooks/eda/01_paysim_eda.ipynb` (6.36M transactions):
 - [x] Gold star schema and aggregates (local, tested)
 - [x] CI pipeline
 - [x] Azure infrastructure (Bicep)
-- [ ] Data Factory ingestion
+- [x] Data Factory ingestion
 - [ ] Databricks medallion pipeline
 - [ ] Event Hubs streaming
 - [ ] Monitoring and alerting

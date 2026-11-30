@@ -90,6 +90,15 @@ module dataFactory 'modules/datafactory.bicep' = {
     location: location
     tags: tags
     logAnalyticsId: logAnalytics.outputs.id
+        repoConfiguration: {
+      type: 'FactoryVSTSConfiguration'
+      accountName: 'tharunkota'
+      projectName: 'fraud-analytics'
+      repositoryName: 'fraud-analytics-platform'
+      collaborationBranch: 'main'
+      rootFolder: '/adf'
+      tenantId: subscription().tenantId
+    }
   }
 }
 
