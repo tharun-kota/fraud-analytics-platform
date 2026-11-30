@@ -1,0 +1,18 @@
+{
+  "name": "ds_landing_day_csv",
+  "properties": {
+    "description": "One day's PaySim CSV in landing, e.g. landing/paysim/day=03/paysim_day03.csv.",
+    "linkedServiceName": { "referenceName": "ls_adls_fraud", "type": "LinkedServiceReference" },
+    "parameters": { "day": { "type": "string" } },
+    "annotations": [],
+    "type": "Binary",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileName": { "value": "@concat('paysim_day', dataset().day, '.csv')", "type": "Expression" },
+        "folderPath": { "value": "@concat('paysim/day=', dataset().day)", "type": "Expression" },
+        "fileSystem": "landing"
+      }
+    }
+  }
+}

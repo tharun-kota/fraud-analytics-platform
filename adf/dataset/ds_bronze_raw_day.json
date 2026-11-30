@@ -1,0 +1,18 @@
+{
+  "name": "ds_bronze_raw_day",
+  "properties": {
+    "description": "Destination for one day's raw file in bronze, e.g. bronze/raw/paysim/day=03/.",
+    "linkedServiceName": { "referenceName": "ls_adls_fraud", "type": "LinkedServiceReference" },
+    "parameters": { "day": { "type": "string" } },
+    "annotations": [],
+    "type": "Binary",
+    "typeProperties": {
+      "location": {
+        "type": "AzureBlobFSLocation",
+        "fileName": { "value": "@concat('paysim_day', dataset().day, '.csv')", "type": "Expression" },
+        "folderPath": { "value": "@concat('raw/paysim/day=', dataset().day)", "type": "Expression" },
+        "fileSystem": "bronze"
+      }
+    }
+  }
+}

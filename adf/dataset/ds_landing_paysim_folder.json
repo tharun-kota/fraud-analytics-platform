@@ -1,0 +1,12 @@
+{
+  "name": "ds_landing_paysim_folder",
+  "properties": {
+    "description": "The landing folder containing one sub-folder per day.",
+    "linkedServiceName": { "referenceName": "ls_adls_fraud", "type": "LinkedServiceReference" },
+    "annotations": [],
+    "type": "Binary",
+    "typeProperties": {
+      "location": { "type": "AzureBlobFSLocation", "folderPath": "paysim", "fileSystem": "landing" }
+    }
+  }
+}
