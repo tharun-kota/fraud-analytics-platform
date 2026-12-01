@@ -102,6 +102,18 @@ module dataFactory 'modules/datafactory.bicep' = {
   }
 }
 
+module databricks 'modules/databricks.bicep' = {
+  name: 'databricks'
+  scope: rg
+  params: {
+    name: 'dbw-${workload}-${env}-${regionCode}'
+    location: location
+    tags: tags
+    managedResourceGroupName: 'rg-${workload}-${env}-${regionCode}-dbw-managed'
+    sku: 'trial'
+  }
+}
+
 // Databricks (via the access connector) can read and write the Data Lake
 module connectorStorageAccess 'modules/storage-role.bicep' = {
   name: 'connector-storage-access'
@@ -156,3 +168,4 @@ output keyVaultName string = keyVault.outputs.name
 output logAnalyticsName string = logAnalytics.outputs.name
 output accessConnectorName string = accessConnector.outputs.name
 output dataFactoryName string = dataFactory.outputs.name
+output databricksWorkspaceUrl string = databricks.outputs.workspaceUrl
