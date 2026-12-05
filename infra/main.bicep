@@ -33,6 +33,7 @@ var containers = [
 var roles = {
   storageBlobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
   keyVaultAdministrator: '00482a5a-887f-4fb3-b363-3b7fe8e74483'
+  contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
 }
 
 resource rg 'Microsoft.Resources/resourceGroups@2022-09-01' = {
@@ -111,6 +112,18 @@ module databricks 'modules/databricks.bicep' = {
     tags: tags
     managedResourceGroupName: 'rg-${workload}-${env}-${regionCode}-dbw-managed'
     sku: 'trial'
+  }
+}
+
+// Data Factory can trigger Databricks jobs
+module adfDatabricksAccess 'modules/databricks-role.bicep' = {
+  name: 'adf-databricks-access'
+  scope: rg
+  params: {
+    workspaceName: databricks.outputs.name
+    principalId: dataFactory.outputs.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.contributor
   }
 }
 
