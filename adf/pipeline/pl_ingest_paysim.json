@@ -1,73 +1,174 @@
 {
-  "name": "pl_ingest_paysim",
-  "properties": {
-    "description": "Copy PaySim daily files from landing to bronze/raw. Set day to 'all' or a two-digit day such as '03'.",
-    "parameters": { "day": { "type": "string", "defaultValue": "all" } },
-    "annotations": [],
-    "activities": [
-      {
-        "name": "List day folders",
-        "type": "GetMetadata",
-        "policy": { "timeout": "0.00:10:00", "retry": 2, "retryIntervalInSeconds": 60, "secureOutput": false, "secureInput": false },
-        "typeProperties": {
-          "dataset": { "referenceName": "ds_landing_paysim_folder", "type": "DatasetReference" },
-          "fieldList": [ "childItems" ],
-          "storeSettings": { "type": "AzureBlobFSReadSettings", "recursive": true, "enablePartitionDiscovery": false },
-          "formatSettings": { "type": "BinaryReadSettings" }
-        }
-      },
-      {
-        "name": "Select days",
-        "type": "Filter",
-        "dependsOn": [ { "activity": "List day folders", "dependencyConditions": [ "Succeeded" ] } ],
-        "typeProperties": {
-          "items": { "value": "@activity('List day folders').output.childItems", "type": "Expression" },
-          "condition": {
-            "value": "@and(equals(item().type, 'Folder'), or(equals(pipeline().parameters.day, 'all'), equals(item().name, concat('day=', pipeline().parameters.day))))",
-            "type": "Expression"
-          }
-        }
-      },
-      {
-        "name": "For each day",
-        "type": "ForEach",
-        "dependsOn": [ { "activity": "Select days", "dependencyConditions": [ "Succeeded" ] } ],
-        "typeProperties": {
-          "items": { "value": "@activity('Select days').output.value", "type": "Expression" },
-          "isSequential": false,
-          "batchCount": 4,
-          "activities": [
-            {
-              "name": "Copy day to bronze",
-              "type": "Copy",
-              "policy": { "timeout": "0.01:00:00", "retry": 3, "retryIntervalInSeconds": 60, "secureOutput": false, "secureInput": false },
-              "typeProperties": {
-                "source": {
-                  "type": "BinarySource",
-                  "storeSettings": { "type": "AzureBlobFSReadSettings", "recursive": false },
-                  "formatSettings": { "type": "BinaryReadSettings" }
-                },
-                "sink": { "type": "BinarySink", "storeSettings": { "type": "AzureBlobFSWriteSettings" } },
-                "enableStaging": false
-              },
-              "inputs": [
-                {
-                  "referenceName": "ds_landing_day_csv",
-                  "type": "DatasetReference",
-                  "parameters": { "day": { "value": "@replace(item().name, 'day=', '')", "type": "Expression" } }
-                }
-              ],
-              "outputs": [
-                {
-                  "referenceName": "ds_bronze_raw_day",
-                  "type": "DatasetReference",
-                  "parameters": { "day": { "value": "@replace(item().name, 'day=', '')", "type": "Expression" } }
-                }
-              ]
-            }
-          ]
-        }
-      }
-    ]
-  }
+	"name": "pl_ingest_paysim",
+	"properties": {
+		"description": "Copy PaySim daily files from landing to bronze/raw. Set day to 'all' or a two-digit day such as '03'.",
+		"activities": [
+			{
+				"name": "List day folders",
+				"type": "GetMetadata",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.00:10:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 60,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataset": {
+						"referenceName": "ds_landing_paysim_folder",
+						"type": "DatasetReference"
+					},
+					"fieldList": [
+						"childItems"
+					],
+					"storeSettings": {
+						"type": "AzureBlobFSReadSettings",
+						"recursive": true,
+						"enablePartitionDiscovery": false
+					},
+					"formatSettings": {
+						"type": "BinaryReadSettings"
+					}
+				}
+			},
+			{
+				"name": "Select days",
+				"type": "Filter",
+				"dependsOn": [
+					{
+						"activity": "List day folders",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('List day folders').output.childItems",
+						"type": "Expression"
+					},
+					"condition": {
+						"value": "@and(equals(item().type, 'Folder'), or(equals(pipeline().parameters.day, 'all'), equals(item().name, concat('day=', pipeline().parameters.day))))",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "For each day",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "Select days",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@activity('Select days').output.value",
+						"type": "Expression"
+					},
+					"isSequential": false,
+					"batchCount": 4,
+					"activities": [
+						{
+							"name": "Copy day to bronze",
+							"type": "Copy",
+							"dependsOn": [],
+							"policy": {
+								"timeout": "0.01:00:00",
+								"retry": 3,
+								"retryIntervalInSeconds": 60,
+								"secureOutput": false,
+								"secureInput": false
+							},
+							"userProperties": [],
+							"typeProperties": {
+								"source": {
+									"type": "BinarySource",
+									"storeSettings": {
+										"type": "AzureBlobFSReadSettings",
+										"recursive": false
+									},
+									"formatSettings": {
+										"type": "BinaryReadSettings"
+									}
+								},
+								"sink": {
+									"type": "BinarySink",
+									"storeSettings": {
+										"type": "AzureBlobFSWriteSettings"
+									}
+								},
+								"enableStaging": false
+							},
+							"inputs": [
+								{
+									"referenceName": "ds_landing_day_csv",
+									"type": "DatasetReference",
+									"parameters": {
+										"day": {
+											"value": "@replace(item().name, 'day=', '')",
+											"type": "Expression"
+										}
+									}
+								}
+							],
+							"outputs": [
+								{
+									"referenceName": "ds_bronze_raw_day",
+									"type": "DatasetReference",
+									"parameters": {
+										"day": {
+											"value": "@replace(item().name, 'day=', '')",
+											"type": "Expression"
+										}
+									}
+								}
+							]
+						}
+					]
+				}
+			},
+			{
+				"name": "Run medallion job",
+				"type": "DatabricksJob",
+				"dependsOn": [
+					{
+						"activity": "For each day",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.01:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 120,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"jobId": "123124369725396"
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_databricks",
+					"type": "LinkedServiceReference"
+				}
+			}
+		],
+		"parameters": {
+			"day": {
+				"type": "string",
+				"defaultValue": "all"
+			}
+		},
+		"annotations": []
+	}
 }
