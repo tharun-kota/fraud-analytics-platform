@@ -1,0 +1,43 @@
+# Databricks Asset Bundle: the medallion job (bronze -> silver -> gold) as code.
+bundle:
+  name: fraud-analytics
+
+workspace:
+  host: https://adb-7405612349676644.4.azuredatabricks.net
+  auth_type: azure-cli
+
+resources:
+  jobs:
+    job_paysim_medallion:
+      name: job_paysim_medallion
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+      tasks:
+        - task_key: bronze
+          notebook_task:
+            notebook_path: ./notebooks/01_bronze_ingest.py
+          max_retries: 2
+          min_retry_interval_millis: 120000
+
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ./notebooks/02_silver_transform.py
+          max_retries: 2
+          min_retry_interval_millis: 120000
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ./notebooks/03_gold_model.py
+          max_retries: 2
+          min_retry_interval_millis: 120000
+
+targets:
+  dev:
+    mode: development
+    default: true

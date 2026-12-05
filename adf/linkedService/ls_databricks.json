@@ -1,0 +1,12 @@
+{
+	"name": "ls_databricks",
+	"properties": {
+		"annotations": [],
+		"type": "AzureDatabricks",
+		"typeProperties": {
+			"domain": "https://adb-7405612349676644.4.azuredatabricks.net",
+			"authentication": "MSI",
+			"workspaceResourceId": "/subscriptions/a8cb25df-5334-4fb7-91fc-e6af70502477/resourceGroups/rg-fraud-dev-neu/providers/Microsoft.Databricks/workspaces/dbw-fraud-dev-neu"
+		}
+	}
+}

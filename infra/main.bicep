@@ -33,6 +33,7 @@ var containers = [
 var roles = {
   storageBlobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
   keyVaultAdministrator: '00482a5a-887f-4fb3-b363-3b7fe8e74483'
+  contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
 }
 
 resource rg 'Microsoft.Resources/resourceGroups@2022-09-01' = {
@@ -102,6 +103,30 @@ module dataFactory 'modules/datafactory.bicep' = {
   }
 }
 
+module databricks 'modules/databricks.bicep' = {
+  name: 'databricks'
+  scope: rg
+  params: {
+    name: 'dbw-${workload}-${env}-${regionCode}'
+    location: location
+    tags: tags
+    managedResourceGroupName: 'rg-${workload}-${env}-${regionCode}-dbw-managed'
+    sku: 'trial'
+  }
+}
+
+// Data Factory can trigger Databricks jobs
+module adfDatabricksAccess 'modules/databricks-role.bicep' = {
+  name: 'adf-databricks-access'
+  scope: rg
+  params: {
+    workspaceName: databricks.outputs.name
+    principalId: dataFactory.outputs.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.contributor
+  }
+}
+
 // Databricks (via the access connector) can read and write the Data Lake
 module connectorStorageAccess 'modules/storage-role.bicep' = {
   name: 'connector-storage-access'
@@ -156,3 +181,4 @@ output keyVaultName string = keyVault.outputs.name
 output logAnalyticsName string = logAnalytics.outputs.name
 output accessConnectorName string = accessConnector.outputs.name
 output dataFactoryName string = dataFactory.outputs.name
+output databricksWorkspaceUrl string = databricks.outputs.workspaceUrl
