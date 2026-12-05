@@ -4,3 +4,6 @@ extend-exclude = ["notebooks", "data/landing", "data/stream", "data/delta", "dat
 
 [lint]
 select = ["E", "F", "W", "I"]
+
+[lint.per-file-ignores]
+"databricks/notebooks/*.py" = ["F821", "E402"]
