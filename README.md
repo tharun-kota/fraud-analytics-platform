@@ -32,7 +32,7 @@ From `notebooks/eda/01_paysim_eda.ipynb` (6.36M transactions):
 - [x] CI pipeline
 - [x] Azure infrastructure (Bicep)
 - [x] Data Factory ingestion
-- [ ] Databricks medallion pipeline
+- [x] Databricks medallion pipeline
 - [ ] Event Hubs streaming
 - [ ] Monitoring and alerting
 - [ ] Fabric and Power BI dashboard
