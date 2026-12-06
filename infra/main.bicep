@@ -13,6 +13,12 @@ param owner string
 @description('Object ID of the person deploying; gets data and Key Vault access')
 param myPrincipalId string
 
+@description('Create the Event Hubs resources for the streaming demo')
+param deployStreaming bool = false
+
+@description('Object ID of the AzureDatabricks first-party app, used by the Key Vault-backed secret scope')
+param databricksAppPrincipalId string = ''
+
 // Short, stable suffix so globally unique names (storage, Key Vault) don't clash
 var suffix = take(uniqueString(subscription().id, workload, env), 4)
 var tags = {
@@ -34,6 +40,8 @@ var roles = {
   storageBlobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
   keyVaultAdministrator: '00482a5a-887f-4fb3-b363-3b7fe8e74483'
   contributor: 'b24988ac-6180-42a0-ab88-20f7382dd24c'
+  eventHubsDataSender: '2b629674-e913-4c01-ae53-ef4638d8f975'
+  keyVaultSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
 }
 
 resource rg 'Microsoft.Resources/resourceGroups@2022-09-01' = {
@@ -127,6 +135,43 @@ module adfDatabricksAccess 'modules/databricks-role.bicep' = {
   }
 }
 
+// ---- Streaming demo (switch on/off with deployStreaming) ----
+module eventHubs 'modules/eventhubs.bicep' = if (deployStreaming) {
+  name: 'eventhubs'
+  scope: rg
+  params: {
+    name: 'evhns-${workload}-${env}-${regionCode}-${suffix}'
+    location: location
+    tags: tags
+    keyVaultName: keyVault.outputs.name
+  }
+}
+
+// You can send events from your laptop, signed in as yourself
+module mySenderAccess 'modules/eventhub-role.bicep' = if (deployStreaming) {
+  name: 'my-eventhub-sender'
+  scope: rg
+  params: {
+    namespaceName: eventHubs.?outputs.namespaceName ?? ''
+    hubName: eventHubs.?outputs.hubName ?? ''
+    principalId: myPrincipalId
+    principalType: 'User'
+    roleDefinitionId: roles.eventHubsDataSender
+  }
+}
+
+// Databricks can read secrets from Key Vault (for the Key Vault-backed secret scope)
+module databricksSecretsAccess 'modules/keyvault-role.bicep' = if (deployStreaming) {
+  name: 'databricks-keyvault-secrets'
+  scope: rg
+  params: {
+    keyVaultName: keyVault.outputs.name
+    principalId: databricksAppPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roles.keyVaultSecretsUser
+  }
+}
+
 // Databricks (via the access connector) can read and write the Data Lake
 module connectorStorageAccess 'modules/storage-role.bicep' = {
   name: 'connector-storage-access'
@@ -182,3 +227,4 @@ output logAnalyticsName string = logAnalytics.outputs.name
 output accessConnectorName string = accessConnector.outputs.name
 output dataFactoryName string = dataFactory.outputs.name
 output databricksWorkspaceUrl string = databricks.outputs.workspaceUrl
+output eventHubsNamespace string = eventHubs.?outputs.namespaceName ?? ''
