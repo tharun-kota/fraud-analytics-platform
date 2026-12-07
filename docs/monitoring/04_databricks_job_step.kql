@@ -1,0 +1,14 @@
+// The Databricks medallion job as seen through ADF: status and duration of each run.
+// (Databricks diagnostic logs are unavailable on the trial-tier workspace, so ADF is the monitoring point.)
+ADFActivityRun
+| where TimeGenerated > ago(30d)
+| where ActivityType == "DatabricksJob"
+| where Status in ("Succeeded", "Failed", "Cancelled")
+| project
+    TimeGenerated,
+    ActivityName,
+    Status,
+    DurationMin = round(datetime_diff("second", End, Start) / 60.0, 1),
+    ErrorMessage,
+    PipelineRunId
+| order by TimeGenerated desc

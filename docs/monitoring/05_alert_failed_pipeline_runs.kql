@@ -1,0 +1,12 @@
+// Alert query: one row per failed pipeline run, with the first failed activity and its error.
+// No time filter here: the alert rule's evaluation window (e.g. the last 15 minutes) supplies it.
+ADFPipelineRun
+| where Status == "Failed"
+| project FailedAt = TimeGenerated, PipelineName, RunId
+| join kind=leftouter (
+    ADFActivityRun
+    | where Status == "Failed"
+    | summarize arg_min(TimeGenerated, ActivityName, ErrorMessage) by PipelineRunId
+    )
+    on $left.RunId == $right.PipelineRunId
+| project FailedAt, PipelineName, RunId, FailedActivity = ActivityName, ErrorMessage

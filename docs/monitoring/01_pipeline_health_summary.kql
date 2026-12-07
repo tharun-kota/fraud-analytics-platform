@@ -1,0 +1,12 @@
+// Pipeline health over the last 30 days: runs, failures, success rate and average duration.
+ADFPipelineRun
+| where TimeGenerated > ago(30d)
+| where Status in ("Succeeded", "Failed", "Cancelled")
+| summarize
+    Runs = count(),
+    Succeeded = countif(Status == "Succeeded"),
+    Failed = countif(Status == "Failed"),
+    AvgDurationMin = round(avg(datetime_diff("second", End, Start)) / 60.0, 1)
+    by PipelineName
+| extend SuccessRatePct = round(100.0 * Succeeded / Runs, 1)
+| order by PipelineName asc
