@@ -93,6 +93,8 @@ module monitoring 'modules/monitoring.bicep' = {
     actionGroupName: 'ag-${workload}-${env}-${regionCode}'
     logAnalyticsId: logAnalytics.outputs.id
     alertEmail: alertEmail
+    keyVaultName: keyVault.outputs.name
+    logicAppName: 'logic-${workload}-slack-${env}-${regionCode}'
   }
 }
 
