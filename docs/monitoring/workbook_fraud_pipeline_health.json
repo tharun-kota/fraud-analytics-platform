@@ -1,0 +1,69 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "// Pipeline health over the last 30 days: runs, failures, success rate and average duration.\r\nADFPipelineRun\r\n| where TimeGenerated > ago(30d)\r\n| where Status in (\"Succeeded\", \"Failed\", \"Cancelled\")\r\n| summarize\r\n    Runs = count(),\r\n    Succeeded = countif(Status == \"Succeeded\"),\r\n    Failed = countif(Status == \"Failed\"),\r\n    AvgDurationMin = round(avg(datetime_diff(\"second\", End, Start)) / 60.0, 1)\r\n    by PipelineName\r\n| extend SuccessRatePct = round(100.0 * Succeeded / Runs, 1)\r\n| order by PipelineName asc",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "query - 0"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "// Pipeline runs per day by final status, with the slowest run each day. Good for a trend chart.\r\nADFPipelineRun\r\n| where TimeGenerated > ago(30d)\r\n| where Status in (\"Succeeded\", \"Failed\", \"Cancelled\")\r\n| extend DurationMin = datetime_diff(\"second\", End, Start) / 60.0\r\n| summarize\r\n    Succeeded = countif(Status == \"Succeeded\"),\r\n    Failed = countif(Status == \"Failed\"),\r\n    MaxDurationMin = round(max(DurationMin), 1)\r\n    by Day = bin(TimeGenerated, 1d)\r\n| order by Day asc",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      },
+      "name": "query - 1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "// The Databricks medallion job as seen through ADF: status and duration of each run.\r\n// (Databricks diagnostic logs are unavailable on the trial-tier workspace, so ADF is the monitoring point.)\r\nADFActivityRun\r\n| where TimeGenerated > ago(30d)\r\n| where ActivityType == \"DatabricksJob\"\r\n| where Status in (\"Succeeded\", \"Failed\", \"Cancelled\")\r\n| project\r\n    TimeGenerated,\r\n    ActivityName,\r\n    Status,\r\n    DurationMin = round(datetime_diff(\"second\", End, Start) / 60.0, 1),\r\n    ErrorMessage,\r\n    PipelineRunId\r\n| order by TimeGenerated desc",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "query - 2"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "// Failed activities with their error messages, newest first. Start here when a pipeline fails.\r\nADFActivityRun\r\n| where TimeGenerated > ago(7d)\r\n| where Status == \"Failed\"\r\n| project TimeGenerated, PipelineName, ActivityName, ActivityType, ErrorCode, ErrorMessage, PipelineRunId\r\n| order by TimeGenerated desc",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      },
+      "name": "query - 3"
+    }
+  ],
+  "fallbackResourceIds": [
+    "/subscriptions/a8cb25df-5334-4fb7-91fc-e6af70502477/resourceGroups/rg-fraud-dev-neu/providers/Microsoft.OperationalInsights/workspaces/log-fraud-dev-neu"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
