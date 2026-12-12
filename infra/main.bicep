@@ -19,6 +19,9 @@ param deployStreaming bool = false
 @description('Object ID of the AzureDatabricks first-party app, used by the Key Vault-backed secret scope')
 param databricksAppPrincipalId string = ''
 
+@description('Email address for pipeline alerts (supplied at deploy time)')
+param alertEmail string
+
 // Short, stable suffix so globally unique names (storage, Key Vault) don't clash
 var suffix = take(uniqueString(subscription().id, workload, env), 4)
 var tags = {
@@ -78,6 +81,20 @@ module logAnalytics 'modules/loganalytics.bicep' = {
     name: 'log-${workload}-${env}-${regionCode}'
     location: location
     tags: tags
+  }
+}
+
+module monitoring 'modules/monitoring.bicep' = {
+  name: 'monitoring'
+  scope: rg
+  params: {
+    location: location
+    tags: tags
+    actionGroupName: 'ag-${workload}-${env}-${regionCode}'
+    logAnalyticsId: logAnalytics.outputs.id
+    alertEmail: alertEmail
+    keyVaultName: keyVault.outputs.name
+    logicAppName: 'logic-${workload}-slack-${env}-${regionCode}'
   }
 }
 
@@ -228,3 +245,4 @@ output accessConnectorName string = accessConnector.outputs.name
 output dataFactoryName string = dataFactory.outputs.name
 output databricksWorkspaceUrl string = databricks.outputs.workspaceUrl
 output eventHubsNamespace string = eventHubs.?outputs.namespaceName ?? ''
+output actionGroupId string = monitoring.outputs.actionGroupId

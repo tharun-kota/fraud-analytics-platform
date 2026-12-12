@@ -1,0 +1,6 @@
+// Failed activities with their error messages, newest first. Start here when a pipeline fails.
+ADFActivityRun
+| where TimeGenerated > ago(7d)
+| where Status == "Failed"
+| project TimeGenerated, PipelineName, ActivityName, ActivityType, ErrorCode, ErrorMessage, PipelineRunId
+| order by TimeGenerated desc

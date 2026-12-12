@@ -1,0 +1,11 @@
+// Pipeline runs per day by final status, with the slowest run each day. Good for a trend chart.
+ADFPipelineRun
+| where TimeGenerated > ago(30d)
+| where Status in ("Succeeded", "Failed", "Cancelled")
+| extend DurationMin = datetime_diff("second", End, Start) / 60.0
+| summarize
+    Succeeded = countif(Status == "Succeeded"),
+    Failed = countif(Status == "Failed"),
+    MaxDurationMin = round(max(DurationMin), 1)
+    by Day = bin(TimeGenerated, 1d)
+| order by Day asc
