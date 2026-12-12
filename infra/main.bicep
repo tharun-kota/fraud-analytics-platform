@@ -136,7 +136,7 @@ module databricks 'modules/databricks.bicep' = {
     location: location
     tags: tags
     managedResourceGroupName: 'rg-${workload}-${env}-${regionCode}-dbw-managed'
-    sku: 'trial'
+    sku: 'premium'
   }
 }
 
