@@ -34,7 +34,7 @@ From `notebooks/eda/01_paysim_eda.ipynb` (6.36M transactions):
 - [x] Data Factory ingestion
 - [x] Databricks medallion pipeline
 - [x] Event Hubs streaming
-- [ ] Monitoring and alerting
+- [X] Monitoring and alerting
 - [ ] Fabric and Power BI dashboard
 
 ## Repository layout
