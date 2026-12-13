@@ -1,0 +1,57 @@
+# CD: deploy to Azure when changes merge into main.
+# Signs in through service connection sc-fraud-dev (workload identity federation: no stored secrets).
+# On any other branch, only the what-if preview runs; the deploy step is skipped.
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - infra/*
+      - adf/*
+      - databricks/*
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  serviceConnection: sc-fraud-dev
+  location: northeurope
+  isMain: ${{ eq(variables['Build.SourceBranch'], 'refs/heads/main') }}
+
+stages:
+  - stage: Infra
+    displayName: Infrastructure (Bicep)
+    jobs:
+      - job: Bicep
+        steps:
+          - task: AzureCLI@2
+            displayName: What-if preview
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az deployment sub what-if \
+                  --name fraud-foundation \
+                  --location $(location) \
+                  --parameters infra/dev.bicepparam
+            env:
+              MY_PRINCIPAL_ID: $(myPrincipalId)
+              ALERT_EMAIL: $(alertEmail)
+
+          - task: AzureCLI@2
+            displayName: Deploy
+            condition: and(succeeded(), eq(variables.isMain, 'True'))
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az deployment sub create \
+                  --name fraud-foundation \
+                  --location $(location) \
+                  --parameters infra/dev.bicepparam
+            env:
+              MY_PRINCIPAL_ID: $(myPrincipalId)
+              ALERT_EMAIL: $(alertEmail)
