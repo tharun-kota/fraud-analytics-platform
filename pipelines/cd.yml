@@ -55,3 +55,35 @@ stages:
             env:
               MY_PRINCIPAL_ID: $(myPrincipalId)
               ALERT_EMAIL: $(alertEmail)
+
+  - stage: Databricks
+    displayName: Databricks (Asset Bundle)
+    dependsOn: Infra
+    jobs:
+      - job: Bundle
+        steps:
+          - script: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sudo sh
+            displayName: Install Databricks CLI
+
+          - task: AzureCLI@2
+            displayName: Validate bundle
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: databricks
+              inlineScript: databricks bundle validate -t cd
+            env:
+              BUNDLE_VAR_failure_email: $(alertEmail)
+
+          - task: AzureCLI@2
+            displayName: Deploy bundle
+            condition: and(succeeded(), eq(variables.isMain, 'True'))
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: databricks
+              inlineScript: databricks bundle deploy -t cd
+            env:
+              BUNDLE_VAR_failure_email: $(alertEmail)           
