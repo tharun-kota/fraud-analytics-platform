@@ -30,6 +30,7 @@ From `notebooks/eda/01_paysim_eda.ipynb` (6.36M transactions):
 - [x] Silver transform with fraud rule (local, tested)
 - [x] Gold star schema and aggregates (local, tested)
 - [x] CI pipeline (Bicep stage live; ADF and Databricks stages next)
+- [x] CD pipeline (Bicep, Data Factory and Databricks deployed on merge to main)
 - [x] Azure infrastructure (Bicep)
 - [x] Data Factory ingestion
 - [x] Databricks medallion pipeline
