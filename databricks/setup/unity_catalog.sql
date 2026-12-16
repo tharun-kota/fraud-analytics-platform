@@ -28,3 +28,8 @@ CREATE SCHEMA IF NOT EXISTS fraud_dev.silver COMMENT 'Cleaned, typed transaction
 CREATE SCHEMA IF NOT EXISTS fraud_dev.gold COMMENT 'Star schema and aggregates for Power BI';
 
 CREATE VOLUME IF NOT EXISTS fraud_dev.bronze.checkpoints COMMENT 'Auto Loader checkpoints';
+-- The CD service principal (sc-fraud-dev) runs job_paysim_medallion. Its privileges, granted once:
+GRANT USE CATALOG, USE SCHEMA, SELECT, MODIFY, CREATE TABLE, CREATE VOLUME, READ VOLUME, WRITE VOLUME
+  ON CATALOG fraud_dev TO `f4bf8fb9-708f-41a3-8d41-6b8fc818d1e6`;
+
+GRANT READ FILES ON EXTERNAL LOCATION el_fraud_bronze TO `f4bf8fb9-708f-41a3-8d41-6b8fc818d1e6`;
