@@ -15,6 +15,8 @@ pool:
   vmImage: ubuntu-latest
 
 variables:
+  resourceGroup: rg-fraud-dev-neu
+  factoryName: adf-fraud-dev-neu-stpu
   serviceConnection: sc-fraud-dev
   location: northeurope
   isMain: ${{ eq(variables['Build.SourceBranch'], 'refs/heads/main') }}
@@ -86,4 +88,48 @@ stages:
               workingDirectory: databricks
               inlineScript: databricks bundle deploy -t cd
             env:
-              BUNDLE_VAR_failure_email: $(alertEmail)           
+              BUNDLE_VAR_failure_email: $(alertEmail)
+
+  - stage: DataFactory
+    displayName: Data Factory (ARM templates)
+    dependsOn: Infra
+    jobs:
+      - job: Adf
+        steps:
+          - task: NodeTool@0
+            displayName: Use Node.js 24
+            inputs:
+              versionSpec: "24.x"
+
+          - script: npm install
+            displayName: Install ADF utilities
+            workingDirectory: build
+
+          - task: AzureCLI@2
+            displayName: Validate and build ARM templates
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: build
+              inlineScript: |
+                FACTORY_ID=$(az resource show -g $(resourceGroup) -n $(factoryName) \
+                  --resource-type Microsoft.DataFactory/factories --query id -o tsv)
+                npm run build validate $(Build.Repository.LocalPath)/adf "$FACTORY_ID"
+                npm run build export $(Build.Repository.LocalPath)/adf "$FACTORY_ID" "ArmTemplate"
+
+          - task: AzureCLI@2
+            displayName: Deploy to Data Factory
+            condition: and(succeeded(), eq(variables.isMain, 'True'))
+            inputs:
+              azureSubscription: $(serviceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              workingDirectory: build
+              inlineScript: |
+                az deployment group create \
+                  --resource-group $(resourceGroup) \
+                  --name adf-artifacts \
+                  --template-file ArmTemplate/ARMTemplateForFactory.json \
+                  --parameters ArmTemplate/ARMTemplateParametersForFactory.json \
+                  --parameters factoryName=$(factoryName)                       

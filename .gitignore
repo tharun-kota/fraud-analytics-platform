@@ -28,3 +28,4 @@ data/stream/
 data/delta/
 test-results.xml
 .databricks/
+build/node_modules/
